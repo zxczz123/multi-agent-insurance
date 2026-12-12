@@ -15,3 +15,6 @@ async def add(request:ChatThreadCreate,user_id:Annotated[int,Header(alias="x-use
 @router.get("",response_model=list[ChatThreadResponse])
 async def find(user_id:Annotated[int,Header(alias="x-user-id")],service=Depends(get_service))->list[ChatThreadResponse]:
     return await service.find(user_id)
+@router.patch("/{thread_id}",response_model=ChatThreadResponse)
+async def rename(request:ChatThreadCreate,user_id:Annotated[int,Header(alias="x-user-id")],thread_id:str,service=Depends(get_service))->ChatThreadResponse:
+    return await service.rename(user_id,thread_id,request.title)

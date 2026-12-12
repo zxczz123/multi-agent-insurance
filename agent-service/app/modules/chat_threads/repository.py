@@ -15,3 +15,7 @@ class ChatThreadRepository:
             select(ChatThread).where(ChatThread.user_id==user_id).order_by(ChatThread.updated_at.desc(),ChatThread.created_at.desc())
         )
         return result
+    async def rename(self,user_id:int,id:str)->ChatThread:
+        return await self.session.scalar(
+            select(ChatThread).where(ChatThread.user_id==user_id,ChatThread.id==id)
+        )

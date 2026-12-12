@@ -1,21 +1,41 @@
+import logging
+
+
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI,Request
+from starlette.responses import JSONResponse
+
+from app.agents.insurance_advisor import init_insurance_advisor
 from app.core.config import settings
+from app.core.exceptions import ApplicationError
 from app.core.logging import configure_logging,get_logger
+from app.modules.chat_threads.exceptions import ChatThreadNotFind
+
 configure_logging(settings.logging.level)
 logger = get_logger(__name__)
 from contextlib import asynccontextmanager
-
+import sys
+from app.infra.checkpointer import (
+    close_checkpointer,
+    init_checkpointer,
+)
 # 生命周期管理（预留）
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(f"【{settings.app.name}】应用启动中...")
     from app.infra.database import check_database, close_database
     try:
+        # 1.检查业务数据库连接
         await check_database()
+        # 2.初始化Checkpointer
+        checkpointer = await init_checkpointer()
+        app.state.agent = await init_insurance_advisor(checkpointer)
         yield
     finally:
         logger.info("应用关闭中... ")
+        # 3.关闭Checkpointer连接池
+        await close_checkpointer()
+        # 4.关闭SQLAlchemy连接池
         await close_database()
 
 app = FastAPI(
@@ -25,9 +45,14 @@ app = FastAPI(
 )
 from app.modules.product.router import router as product_router
 from app.modules.chat_threads.router import router as chat_router
+from app.modules.chat.router import router as chat_router1
 app.include_router(product_router)
 app.include_router(chat_router)
-
+app.include_router(chat_router1)
+@app.exception_handler(ApplicationError)
+def handle_exception(request:Request,appli:ApplicationError):
+    logging.error(f"找不到会话,url:{request.url}")
+    return JSONResponse(status_code=appli.status_code,content={"code":appli.code,"message":appli.message})
 @app.get("/healthy")
 async def healthy()->dict[str,str]:
     logger.info("健康检测接口正常")
@@ -38,5 +63,6 @@ if __name__ == "__main__":
         "app.main:app",
         host=settings.app.host,
         port=settings.app.port,
-        reload=False
+        reload=False,
+        loop= "asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto",
     )

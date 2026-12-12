@@ -2,6 +2,7 @@ import type {
   ChatHistory,
   ChatThread,
   InsuranceCategory,
+  PageResult,
   PlanInterrupt,
   Product,
 } from './types';
@@ -83,14 +84,18 @@ async function agentRequest<T>(
 
 export function listProducts(
   category: InsuranceCategory | 'all',
+  page = 1,
+  pageSize = 12,
   signal?: AbortSignal,
-): Promise<Product[]> {
-  const params = new URLSearchParams();
+): Promise<PageResult<Product>> {
+  const params = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
   if (category !== 'all') {
     params.set('category', category);
   }
-  const query = params.toString();
-  return request<Product[]>(`/products${query ? `?${query}` : ''}`, { signal });
+  return request<PageResult<Product>>(`/products?${params.toString()}`, { signal });
 }
 
 export function markPlanItemInsured(

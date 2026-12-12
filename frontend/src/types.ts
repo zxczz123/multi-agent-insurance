@@ -15,6 +15,13 @@ export interface Product {
   status: string;
 }
 
+export interface PageResult<T> {
+  items: T[];
+  page: number;
+  page_size: number;
+  total: number;
+}
+
 export interface UserSummary {
   id: number;
   username: string;

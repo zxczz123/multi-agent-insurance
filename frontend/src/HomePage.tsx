@@ -3,7 +3,7 @@ import {
   LoginOutlined,
   SafetyCertificateOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Empty, Modal, Segmented, Skeleton } from 'antd';
+import { Alert, Button, Empty, Modal, Pagination, Segmented, Skeleton } from 'antd';
 import { useEffect, useState } from 'react';
 
 import { listProducts } from './api';
@@ -13,6 +13,8 @@ import { ProductCard } from './ProductCard';
 import type { AuthSession, InsuranceCategory, Product } from './types';
 
 type CategoryFilter = InsuranceCategory | 'all';
+
+const PAGE_SIZE = 12;
 
 const CATEGORY_OPTIONS: Array<{ label: string; value: CategoryFilter }> = [
   { label: '全部', value: 'all' },
@@ -39,6 +41,8 @@ export function HomePage({
 }: HomePageProps) {
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [products, setProducts] = useState<Product[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [authOpen, setAuthOpen] = useState(initialAuthOpen);
@@ -50,8 +54,11 @@ export function HomePage({
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    listProducts(category, controller.signal)
-      .then(setProducts)
+    listProducts(category, page, PAGE_SIZE, controller.signal)
+      .then((result) => {
+        setProducts(result.items);
+        setTotal(result.total);
+      })
       .catch((reason) => {
         if (reason instanceof DOMException && reason.name === 'AbortError') return;
         setError(reason instanceof Error ? reason.message : '产品加载失败');
@@ -60,7 +67,12 @@ export function HomePage({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [category, reloadKey]);
+  }, [category, page, reloadKey]);
+
+  function changeCategory(next: CategoryFilter) {
+    setCategory(next);
+    setPage(1);
+  }
 
   function openAuth(continueToAdvisor = false) {
     setConsultAfterLogin(continueToAdvisor);
@@ -128,13 +140,13 @@ export function HomePage({
               <h2>保险产品</h2>
               <p>根据保障需求选择合适的产品类型</p>
             </div>
-            <span>{loading ? '正在加载' : `共 ${products.length} 款产品`}</span>
+            <span>{loading ? '正在加载' : `共 ${total} 款产品`}</span>
           </div>
           <div className="category-filter" aria-label="按保险类型筛选">
             <Segmented<CategoryFilter>
               value={category}
               options={CATEGORY_OPTIONS}
-              onChange={setCategory}
+              onChange={changeCategory}
             />
           </div>
 
@@ -156,11 +168,24 @@ export function HomePage({
               ))}
             </div>
           ) : products.length ? (
-            <div className="product-grid">
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} onView={setSelectedProduct} />
-              ))}
-            </div>
+            <>
+              <div className="product-grid">
+                {products.map((product) => (
+                  <ProductCard key={product.id} product={product} onView={setSelectedProduct} />
+                ))}
+              </div>
+              {total > PAGE_SIZE ? (
+                <div className="products-pagination">
+                  <Pagination
+                    current={page}
+                    pageSize={PAGE_SIZE}
+                    total={total}
+                    showSizeChanger={false}
+                    onChange={setPage}
+                  />
+                </div>
+              ) : null}
+            </>
           ) : (
             <Empty description="该类型暂时没有可展示的产品" />
           )}

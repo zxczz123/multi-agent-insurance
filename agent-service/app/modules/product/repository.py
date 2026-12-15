@@ -29,6 +29,12 @@ class ProductRepository:
             .offset((page - 1) * page_size).limit(page_size)
         )
         return list(result.all()), total or 0
+    async def list_products(self)->list[Product]:
+        """查询全部保险产品（用于构建 RAG 知识库）。"""
+        result = await self.session.scalars(
+            select(Product).order_by(Product.id.asc())
+        )
+        return list(result.all())
     async def find_by_limit(self,category:str,limit: int,premium:Decimal|None=None)->list[Product]:
         condition = [Product.status=='active',Product.category == category,]
         if premium is not None:

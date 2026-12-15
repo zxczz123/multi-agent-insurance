@@ -16,6 +16,9 @@ class ProductService:
         page_size:int=20,
     )->tuple[list[Product],int]:
         return await self.repository.query_product_page(category, product_name, page, page_size)
+    async def list_products(self)->list[Product]:
+        """查询全部保险产品。"""
+        return await self.repository.list_products()
     async def find_by_limit(self,category:list[str],limit:int,premium:Decimal|None=None)->list[Product]:
         candidates =[]
         for c in dict.fromkeys(category):

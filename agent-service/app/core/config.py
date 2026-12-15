@@ -20,6 +20,7 @@ class AppSettings(EnvSettings):
     host: str = Field(alias="APP_HOST", default="127.0.0.1")
     port: int = Field(alias="APP_PORT", default=8001)
     debug: bool = Field(alias="APP_DEBUG", default=True, description="是否开启FastAPI的DEBUG模式")
+    chat_rate_limit_per_minute: int = Field(alias="CHAT_RATE_LIMIT_PER_MINUTE", default=30)
 
 class DatabaseSettings(EnvSettings):
     """数据库相关设置"""

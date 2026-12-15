@@ -48,6 +48,14 @@ app = FastAPI(
     debug=settings.app.debug,
     lifespan=lifespan,
 )
+from app.core.middleware import RateLimitMiddleware, RequestContextMiddleware
+# 请求上下文（链路 ID + 耗时日志）放在最外层；限流只拦截对话接口
+app.add_middleware(
+    RateLimitMiddleware,
+    max_requests=settings.app.chat_rate_limit_per_minute,
+    window_seconds=60.0,
+)
+app.add_middleware(RequestContextMiddleware)
 from app.modules.product.router import router as product_router
 from app.modules.chat_threads.router import router as chat_router
 from app.modules.chat.router import router as chat_router1

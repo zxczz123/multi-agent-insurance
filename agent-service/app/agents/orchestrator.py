@@ -5,6 +5,7 @@ from langgraph.graph import StateGraph
 from langgraph.types import Command
 
 from app.agents.chitchat import init_chitchat_agent
+from app.agents.claim import init_claim_agent
 from app.agents.insurance_advisor import init_insurance_advisor
 from app.agents.schemas import InsuranceAgentState, RouteResult
 from app.agents.intent_router import routerr
@@ -48,8 +49,6 @@ def find_previous_ai_message(messages: list[BaseMessage]) -> str:
     # 如果是空消息
     return ""
 
-def claim(state: InsuranceAgentState):
-    return {"messages":AIMessage("理赔功能未完善")}
 def human_off(state: InsuranceAgentState):
     return {"messages":AIMessage("转人工功能未完善")}
 def fallback(state: InsuranceAgentState):
@@ -59,7 +58,7 @@ async def state_graph(checkpointer:AsyncPostgresSaver):
     builder.add_node("router",router)
     builder.add_node("recommendation_plan",await init_insurance_advisor())
     builder.add_node("chitchat", await init_chitchat_agent())
-    builder.add_node("claim", claim)
+    builder.add_node("claim", await init_claim_agent())
     builder.add_node("human_handoff", human_off)
     builder.add_node("fallback", fallback)
     builder.add_edge(START,"router")

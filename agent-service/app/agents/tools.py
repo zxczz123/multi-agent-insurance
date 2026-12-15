@@ -27,6 +27,30 @@ async def query_candidates(
         products: list[Product] = await service.find_by_limit(categories,limit,premium)
         return jsonable_encoder(products)
 @tool
+async def search_products(keyword: str = "") -> list[dict]:
+    """按产品名称或关键词搜索保险产品，返回产品 id、名称、险种和保险公司。
+
+    用于在回答理赔/条款问题前确认用户咨询的是哪款产品、拿到 product_id。
+    keyword 为空时返回全部在售产品。
+    """
+    async with AsyncSessionFactory() as session:
+        service = ProductService(session)
+        product_name = keyword.strip() or None
+        products, _ = await service.query_product_page(
+            product_name=product_name, page=1, page_size=50
+        )
+    return [
+        {
+            "id": product.id,
+            "name": product.name,
+            "category": product.category,
+            "insurer": product.insurer,
+        }
+        for product in products
+    ]
+
+
+@tool
 async def retrieve_insurance_clause(query:str,product_id:int,k=5,):
     """查询指定保险产品的条款内容。
 

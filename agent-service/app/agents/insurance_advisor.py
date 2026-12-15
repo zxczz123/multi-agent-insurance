@@ -3,6 +3,7 @@ from langchain.chat_models import init_chat_model
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import StateGraph
 
+from app.agents.middleware import build_agent_middleware
 from app.agents.schemas import InsuranceAgentState
 from app.agents.tools import query_candidates, retrieve_insurance_clause
 from app.core.config import settings
@@ -24,6 +25,7 @@ async def init_insurance_advisor():
     agent = create_agent(
         model = model,
         tools=[query_candidates,retrieve_insurance_clause],
+        middleware=build_agent_middleware(),
         checkpointer=True,
         system_prompt=SYSTEM_PROMPT
     )
